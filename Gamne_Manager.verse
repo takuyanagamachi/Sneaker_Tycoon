@@ -204,28 +204,42 @@ Game_Manager := class(creative_device):
             FormattedString := MakeRoundedMessage(TotalIncome)
             Billboard.SetText(S2M("Income: {FormattedString}"))
 
-    # 棚の収益を回収する関数
+    # 棚の収益を回収（または盗む）する関数
     CollectShelfEarning(Agent : agent, ShelfNumber : int, RequestAreaId : int):void=
+        # 1. 持ち主と、踏んだ人(Collector)の両方を安全に取得する
         if:
-            CP := PlayerMap[Agent]
-            # 【重要チェック】踏んだ人のAreaIdと、棚のAreaIdが一致するか
-            CP.AreaId = RequestAreaId
-            # 現在の棚の収益を取得
-            CurrentShelfAmount := CP.ShelfEarnings[ShelfNumber]
+            # 持ち主を特定
+            OwnerCP := GetPlayerInArea(RequestAreaId)?
+            # 踏んだ人を特定 (ここが decides effect なので if の中に書く)
+            CollectorCP := PlayerMap[player[Agent]]
+            # 持ち主に収益があるか確認
+            CurrentShelfAmount := OwnerCP.ShelfEarnings[ShelfNumber]
             CurrentShelfAmount > 0.0
         then:
-            # 1. プレイヤーの所持金に加算
-            set CP.Stones += CurrentShelfAmount
-            CP.UpdateUI(CP.Stones)
-            # 2. 棚の数値をリセット
-            if(set CP.ShelfEarnings[ShelfNumber] = 0.0):
-            # 3. ビルボードの表示を0に更新
-            UpdateShelfBillBoard(CP, ShelfNumber)
-            # セーブ
-            CP.SaveStats()
+            
+            # 盗んだ（回収した）側の加算
+            set CollectorCP.Stones += CurrentShelfAmount
+            CollectorCP.UpdateUI(CollectorCP.Stones)
+            CollectorCP.SaveStats()
+
+            # 持ち主側のリセット
+            if (set OwnerCP.ShelfEarnings[ShelfNumber] = 0.0):
+                OwnerCP.SaveStats()
+            
+            # ビルボード更新（持ち主のデータを元に表示を0にする）
+            UpdateShelfBillBoard(OwnerCP, ShelfNumber)
+            
+            Print("回収成功！額: {CurrentShelfAmount}")
         else:
-            # IDが一致しない、または収益が0の場合
-            Print("回収できません：エリアが異なるか、収益が0です")
+            Print("回収できませんでした：持ち主が不在、もしくは収益が0です")
+
+    # エリアIDからそのエリアに所属しているプレイヤーを返す
+    GetPlayerInArea(TargetAreaId : int)<transacts>:?Custom_Player =
+        # PlayerMapをループして、AreaIdが一致する人を探す
+        for (PlayerRef -> CP : PlayerMap):
+            if (CP.AreaId = TargetAreaId):
+                return option{CP}
+        return false
 
     # プレイヤーの全棚のビルボード表示を一括更新する
     UpdateAllUnlockBillboards(CP : Custom_Player):void=

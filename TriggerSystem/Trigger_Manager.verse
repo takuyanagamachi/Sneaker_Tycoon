@@ -94,3 +94,19 @@ Trigger_Manager<public> := class(creative_device):
             Print("セッショントリガ範囲: {CP.NextTriMin} - {CP.NextTriMax}",?Duration:=4.0)
             Print("アンロック済み数: {CP.UnlockedTriggers.Length}",?Duration:=4.0)
             Print("データトリガ範囲{ExistingPlayerData.NextTriMin} - {ExistingPlayerData.NextTriMax}",?Duration:=4.0)
+
+    # 転生時に呼び出すリセット関数
+    ResetPlayerTriggers<public>(Agent:agent):void=
+        if:
+            PlayerRef := player[Agent]
+            CP := GameManager?.PlayerMap[PlayerRef]
+            MyAreaTriggers := TriggerGroups[CP.AreaId].Triggers
+        then:
+            # 一旦すべてのトリガーとVFXを無効化
+            for(T : MyAreaTriggers):
+                T.Trigger.Disable()
+                T.PriceVFX.Disable()
+                T.ButtonVFX.Disable()
+            
+            # 初期状態（NextTriMin/Maxの範囲）だけを有効化
+            InitializeTriggers(Agent)

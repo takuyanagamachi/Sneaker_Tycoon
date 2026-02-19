@@ -82,6 +82,13 @@ Rebirth_Manager := class(creative_device):
         if (TargetBase := GameManager.ShopDevice.PlayerBases[CP.AreaId]):
             for (Shelf : TargetBase.Shelves):
                 Shelf.IncomeBillboard.SetText(S2M(""))
+
+        # プロップのリセット (Prop_Manager)
+        PropManager.ResetPlayerProps(Agent)
+
+        # トリガーのリセット (Trigger_Manager)
+        TriggerManager.ResetPlayerTriggers(Agent)
+        
         # ビルボードの表示を更新（"Owned" から "Price" に戻るように）
         GameManager.UpdateAllUnlockBillboards(CP)
 

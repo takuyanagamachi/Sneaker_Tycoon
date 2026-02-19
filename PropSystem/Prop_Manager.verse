@@ -68,3 +68,8 @@ Prop_Manager<public> := class(creative_device):
 
             # 3. 永続保存
             CP.SaveStats()
+
+    # 転生時に呼び出すリセット関数
+    ResetPlayerProps<public>(Agent:agent):void=
+        # CP.UnlockedProps が空になっていれば全て隠されます。
+        InitializeProps(Agent)
